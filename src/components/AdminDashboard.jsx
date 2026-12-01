@@ -52,6 +52,7 @@ export default function AdminDashboard({ onClose }) {
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState(initialFormState);
   const [feedback, setFeedback] = useState(null); // { type: 'success' | 'error', message: '' }
+  const [storageConfigured, setStorageConfigured] = useState(true);
 
   // Check saved session
   useEffect(() => {
@@ -81,9 +82,17 @@ export default function AdminDashboard({ onClose }) {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setProjects(json.data);
+        if (typeof json.storageConfigured === 'boolean') {
+          setStorageConfigured(json.storageConfigured);
+        }
       }
     } catch (err) {
-      showToast('Could not connect to backend server. Make sure it is running on port 5000.', 'error');
+      showToast(
+        import.meta.env.PROD
+          ? 'Could not connect to API. Make sure /api folder and Vercel Storage are deployed.'
+          : 'Could not connect to backend server. Make sure it is running on port 5000.',
+        'error'
+      );
     } finally {
       setLoading(false);
     }
@@ -104,13 +113,20 @@ export default function AdminDashboard({ onClose }) {
       const json = await res.json();
       if (res.ok && json.success) {
         setIsAuthenticated(true);
+        if (typeof json.storageConfigured === 'boolean') {
+          setStorageConfigured(json.storageConfigured);
+        }
         sessionStorage.setItem('portfolio_admin_key', password);
         showToast('Welcome back, Admin!');
       } else {
         setAuthError(json.message || 'Invalid Admin Password');
       }
     } catch (err) {
-      setAuthError('Backend server is not responding. Run `npm run dev` in the server directory.');
+      setAuthError(
+        import.meta.env.PROD
+          ? 'API endpoint unreachable. Ensure the /api folder is uploaded to GitHub and deployed on Vercel.'
+          : 'Backend server is not responding. Run `npm run dev` in the server directory.'
+      );
     } finally {
       setLoading(false);
     }
@@ -406,12 +422,40 @@ export default function AdminDashboard({ onClose }) {
           </div>
           <div className="glass-card p-4 rounded-2xl border border-slate-800">
             <span className="text-xs font-mono text-slate-400">Backend API</span>
-            <div className="text-sm font-semibold text-emerald-400 mt-2 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Connected (:5000)
+            <div
+              className={`text-sm font-semibold mt-2 flex items-center gap-1.5 ${
+                storageConfigured ? 'text-emerald-400' : 'text-amber-400'
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full animate-pulse ${
+                  storageConfigured ? 'bg-emerald-400' : 'bg-amber-400'
+                }`}
+              />
+              {import.meta.env.PROD
+                ? storageConfigured
+                  ? 'Connected (Cloud DB)'
+                  : 'Connect Cloud DB'
+                : 'Connected (:5000)'}
             </div>
           </div>
         </div>
+
+        {/* Cloud DB Setup Warning (shown only if Vercel Redis is not linked yet) */}
+        {import.meta.env.PROD && !storageConfigured && (
+          <div className="mb-6 p-4 rounded-2xl bg-amber-950/40 border border-amber-500/40 text-amber-200 text-xs sm:text-sm flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-amber-300">Cloud Database Not Connected Yet</p>
+              <p className="text-amber-200/80 mt-0.5">
+                To save added/edited projects permanently, open your Vercel Project →{' '}
+                <span className="font-mono text-white">Storage</span> tab → Create an{' '}
+                <span className="font-mono text-white">Upstash Redis</span> database (free, no card required),
+                and <span className="font-mono text-white">Redeploy</span>.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Projects List */}
         <div className="space-y-4">

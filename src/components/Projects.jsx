@@ -21,12 +21,8 @@ const Projects = () => {
         if (json.success && Array.isArray(json.data)) {
           const feat = json.data.filter((p) => p.featured);
           const nonFeatured = json.data.filter((p) => !p.featured);
-          if (feat.length > 0) {
-            setAllFeaturedProjects(feat);
-          }
-          if (nonFeatured.length > 0) {
-            setAllOtherProjects(nonFeatured);
-          }
+          setAllFeaturedProjects(feat);
+          setAllOtherProjects(nonFeatured);
         }
       }
     } catch (err) {
